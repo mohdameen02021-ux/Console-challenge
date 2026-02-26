@@ -1,0 +1,393 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Console Challenge — Mohd Ameen</title>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:ital,wght@0,300;0,400;0,700;1,400&family=Bebas+Neue&display=swap" rel="stylesheet"/>
+  <style>
+    :root{
+      --bg:#0a0d13;--surface:#10151f;--panel:#151d2b;
+      --border:rgba(255,255,255,0.07);
+      --sky:#4fc3f7;--amber:#ffab40;--green:#69f0ae;
+      --coral:#ff6b6b;--purple:#ce93d8;--muted:#4a5568;--text:#e2e8f0;
+      --font:'JetBrains Mono',monospace;--head:'Bebas Neue',sans-serif;
+    }
+    *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+    body{background:var(--bg);color:var(--text);font-family:var(--font);font-size:14px;min-height:100vh;line-height:1.6}
+
+    /* PAGE HEADER */
+    .ph{border-bottom:1px solid var(--border);padding:1.1rem 2rem;display:flex;align-items:center;justify-content:space-between;background:var(--surface)}
+    .ph h1{font-family:var(--head);font-size:1.1rem;letter-spacing:0.08em;color:var(--text)}
+    .ph h1 span{color:var(--sky)}
+    .ph-meta{font-size:0.6rem;color:var(--muted);letter-spacing:0.1em;text-transform:uppercase}
+
+    /* LAYOUT */
+    .layout{display:grid;grid-template-columns:265px 1fr;min-height:calc(100vh - 53px)}
+
+    /* SIDEBAR */
+    .sidebar{background:var(--surface);border-right:1px solid var(--border);padding:1rem 0;overflow-y:auto}
+    .sb-label{font-size:0.57rem;letter-spacing:0.18em;text-transform:uppercase;color:var(--muted);padding:0.65rem 1.5rem 0.25rem}
+    .fn-btn{display:flex;align-items:center;gap:0.6rem;width:100%;padding:0.55rem 1.5rem;background:none;border:none;border-left:3px solid transparent;cursor:pointer;color:var(--text);font-family:var(--font);font-size:0.72rem;text-align:left;transition:background 0.15s}
+    .fn-btn:hover{background:rgba(255,255,255,0.03)}
+    .fn-btn.active{background:rgba(79,195,247,0.07);border-left-color:var(--sky);color:var(--sky)}
+    .fn-icon{width:1.1rem;text-align:center;flex-shrink:0;font-size:0.85rem}
+    .fn-key{margin-left:auto;font-size:0.57rem;color:var(--muted);border:1px solid var(--border);padding:0.1rem 0.28rem;border-radius:3px}
+
+    /* CONSOLE */
+    .con-area{display:flex;flex-direction:column;height:calc(100vh - 53px)}
+    .tab-bar{display:flex;align-items:center;background:var(--surface);border-bottom:1px solid var(--border);padding:0 1rem;flex-shrink:0}
+    .tab{font-size:0.7rem;padding:0.6rem 1.15rem;color:var(--muted);border-bottom:2px solid transparent;cursor:pointer;white-space:nowrap}
+    .tab.active{color:var(--text);border-bottom-color:var(--sky)}
+
+    /* PANELS */
+    .panels{display:grid;grid-template-rows:1fr 1fr;flex:1;overflow:hidden}
+    .code-panel{border-bottom:1px solid var(--border);overflow-y:auto;position:relative}
+    .out-panel{overflow-y:auto;background:var(--bg)}
+    .pan-hd{display:flex;align-items:center;justify-content:space-between;padding:0.5rem 1.25rem;background:var(--panel);border-bottom:1px solid var(--border);position:sticky;top:0;z-index:10}
+    .pan-lbl{font-size:0.58rem;letter-spacing:0.14em;text-transform:uppercase;color:var(--muted)}
+    .run-btn{display:inline-flex;align-items:center;gap:0.35rem;padding:0.28rem 0.8rem;background:var(--sky);color:#0a0d13;font-family:var(--font);font-size:0.62rem;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;border:none;border-radius:3px;cursor:pointer;transition:opacity 0.2s,transform 0.1s}
+    .run-btn:hover{opacity:0.85;transform:translateY(-1px)}
+    .clr-btn{background:var(--muted)!important;color:var(--text)!important}
+
+    /* CODE */
+    .code-scroll{padding:1.1rem 1.5rem;overflow-x:auto}
+    pre{font-family:var(--font);font-size:0.78rem;line-height:2;counter-reset:line}
+    pre .line{display:block;position:relative;padding-left:3.1rem}
+    pre .line::before{content:counter(line);counter-increment:line;position:absolute;left:0;width:2.3rem;text-align:right;color:var(--muted);font-size:0.65rem;user-select:none;border-right:1px solid var(--border);padding-right:0.45rem}
+    .kw{color:var(--purple)}.fn{color:var(--sky)}.str{color:var(--amber)}.num{color:var(--coral)}.cm{color:var(--muted);font-style:italic}.op{color:var(--coral)}.vr{color:var(--green)}
+
+    /* OUTPUT */
+    .out-scroll{padding:0.9rem 1.5rem}
+    .out-line{display:flex;align-items:flex-start;gap:0.7rem;padding:0.28rem 0;border-bottom:1px solid rgba(255,255,255,0.03);font-size:0.78rem;animation:fadeIn 0.2s ease both}
+    .out-line:last-child{border-bottom:none}
+    .out-prompt{color:var(--muted);flex-shrink:0;user-select:none;margin-top:1px}
+    .out-section{color:var(--amber);font-size:0.65rem;letter-spacing:0.1em;text-transform:uppercase;padding:0.7rem 0 0.2rem;display:block;width:100%;border-bottom:1px solid var(--border);margin-bottom:0.2rem}
+
+    /* LIVE CALC */
+    .calc{padding:1.1rem 1.5rem;border-top:1px solid var(--border);background:var(--surface);flex-shrink:0}
+    .calc-label{font-size:0.57rem;letter-spacing:0.15em;text-transform:uppercase;color:var(--muted);margin-bottom:0.6rem}
+    .calc-row{display:flex;gap:0.45rem;flex-wrap:wrap;align-items:center}
+    .ci{background:var(--bg);border:1px solid var(--border);border-radius:3px;padding:0.38rem 0.65rem;color:var(--text);font-family:var(--font);font-size:0.78rem;width:90px;outline:none;transition:border-color 0.2s}
+    .ci:focus{border-color:var(--sky)}
+    .co{width:80px!important;cursor:pointer}
+    .eq{padding:0.38rem 0.9rem;background:var(--panel);border:1px solid var(--border);border-radius:3px;color:var(--text);font-family:var(--font);font-size:0.95rem;cursor:pointer;transition:all 0.15s}
+    .eq:hover{border-color:var(--sky);color:var(--sky)}
+    .cr{background:var(--bg);border:1px solid var(--border);border-radius:3px;padding:0.38rem 0.75rem;color:var(--green);font-family:var(--font);font-size:0.78rem;min-width:150px}
+
+    @keyframes fadeIn{from{opacity:0;transform:translateX(-4px)}to{opacity:1;transform:translateX(0)}}
+    @media(max-width:768px){.layout{grid-template-columns:1fr}.sidebar{display:none}}
+  </style>
+</head>
+<body>
+
+<div class="ph">
+  <h1><span>Console</span> Challenge — JS Calculator</h1>
+  <span class="ph-meta">Assignment 5 · 24/02/2026 · Mohd Ameen</span>
+</div>
+
+<div class="layout">
+  <!-- SIDEBAR -->
+  <aside class="sidebar">
+    <div class="sb-label">Basic Operations</div>
+    <button class="fn-btn active" onclick="showTab('add',this)">
+      <span class="fn-icon">➕</span> add(a, b) <span class="fn-key">1</span>
+    </button>
+    <button class="fn-btn" onclick="showTab('sub',this)">
+      <span class="fn-icon">➖</span> subtract(a, b) <span class="fn-key">2</span>
+    </button>
+    <button class="fn-btn" onclick="showTab('mul',this)">
+      <span class="fn-icon">✖️</span> multiply(a, b) <span class="fn-key">3</span>
+    </button>
+    <button class="fn-btn" onclick="showTab('div',this)">
+      <span class="fn-icon">➗</span> divide(a, b) <span class="fn-key">4</span>
+    </button>
+    <button class="fn-btn" onclick="showTab('mod',this)">
+      <span class="fn-icon">〰️</span> modulo(a, b) <span class="fn-key">5</span>
+    </button>
+    <div class="sb-label" style="margin-top:0.5rem">Advanced Operations</div>
+    <button class="fn-btn" onclick="showTab('pow',this)">
+      <span class="fn-icon">🔺</span> power(base, exp) <span class="fn-key">6</span>
+    </button>
+    <button class="fn-btn" onclick="showTab('sqrt',this)">
+      <span class="fn-icon">√</span> squareRoot(n) <span class="fn-key">7</span>
+    </button>
+    <button class="fn-btn" onclick="showTab('abs',this)">
+      <span class="fn-icon">±</span> absolute(n) <span class="fn-key">8</span>
+    </button>
+    <button class="fn-btn" onclick="showTab('perc',this)">
+      <span class="fn-icon">%</span> percentage(n, t) <span class="fn-key">9</span>
+    </button>
+    <div class="sb-label" style="margin-top:0.5rem">Full Program</div>
+    <button class="fn-btn" onclick="showTab('all',this)">
+      <span class="fn-icon">📋</span> All Operations <span class="fn-key">0</span>
+    </button>
+  </aside>
+
+  <!-- CONSOLE AREA -->
+  <div class="con-area">
+    <div class="tab-bar">
+      <div class="tab active" id="tab-f">calculator.js</div>
+      <div class="tab" id="tab-a">full-program.js</div>
+    </div>
+    <div class="panels">
+      <!-- CODE -->
+      <div class="code-panel">
+        <div class="pan-hd">
+          <span class="pan-lbl">📄 Source Code</span>
+          <button class="run-btn" onclick="runCode()">▶ Run</button>
+        </div>
+        <div class="code-scroll"><pre id="codeDisplay"></pre></div>
+      </div>
+      <!-- OUTPUT -->
+      <div class="out-panel">
+        <div class="pan-hd">
+          <span class="pan-lbl">🖥️ Console Output</span>
+          <button class="run-btn clr-btn" onclick="clearOutput()">✕ Clear</button>
+        </div>
+        <div class="out-scroll" id="outputDisplay">
+          <div style="color:var(--muted);font-size:0.75rem;padding:0.4rem 0">// Press ▶ Run to execute...</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- LIVE CALC -->
+    <div class="calc">
+      <div class="calc-label">⚡ Live Calculator</div>
+      <div class="calc-row">
+        <input class="ci" id="numA" type="number" value="10" placeholder="a"/>
+        <select class="ci co" id="calcOp">
+          <option value="+">+ add</option>
+          <option value="-">− sub</option>
+          <option value="*">× mul</option>
+          <option value="/">÷ div</option>
+          <option value="%">% mod</option>
+          <option value="**">^ pow</option>
+          <option value="sqrt">√ a</option>
+          <option value="abs">|a|</option>
+        </select>
+        <input class="ci" id="numB" type="number" value="5" placeholder="b"/>
+        <button class="eq" onclick="liveCalc()">=</button>
+        <div class="cr" id="calcResult">result here</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ── CALCULATOR FUNCTIONS ── */
+function add(a,b)            { return a+b; }
+function subtract(a,b)       { return a-b; }
+function multiply(a,b)       { return a*b; }
+function divide(a,b)         { return b===0 ? "Error: Cannot divide by zero!" : a/b; }
+function modulo(a,b)         { return b===0 ? "Error: Cannot modulo by zero!" : a%b; }
+function power(base,exp)     { return Math.pow(base,exp); }
+function squareRoot(n)       { return n<0 ? "Error: Cannot sqrt a negative number!" : Math.sqrt(n); }
+function absolute(n)         { return Math.abs(n); }
+function percentage(num,tot) { return tot===0 ? "Error: Total cannot be zero!" : (num/tot)*100; }
+
+/* ── SNIPPETS ── */
+const S = {
+  add:[
+    `<span class="cm">// ── ADDITION ──────────────────────────</span>`,
+    `<span class="cm">// add(a, b) → returns the sum a + b</span>`,``,
+    `<span class="kw">function</span> <span class="fn">add</span>(<span class="vr">a</span>, <span class="vr">b</span>) {`,
+    `  <span class="kw">return</span> <span class="vr">a</span> <span class="op">+</span> <span class="vr">b</span>;`,`}`,``,
+    `<span class="cm">// ── Test Cases ────────────────────────</span>`,
+    `<span class="kw">let</span> <span class="vr">r</span> <span class="op">=</span> <span class="fn">add</span>(<span class="num">10</span>, <span class="num">5</span>);`,
+    `console.<span class="fn">log</span>(<span class="str">"10 + 5 ="</span>, <span class="vr">r</span>);`,``,
+    `console.<span class="fn">log</span>(<span class="str">"25 + 75 ="</span>,  <span class="fn">add</span>(<span class="num">25</span>, <span class="num">75</span>));`,
+    `console.<span class="fn">log</span>(<span class="str">"3.5 + 1.5 ="</span>,<span class="fn">add</span>(<span class="num">3.5</span>, <span class="num">1.5</span>));`,
+    `console.<span class="fn">log</span>(<span class="str">"-10 + 4 ="</span>,  <span class="fn">add</span>(<span class="op">-</span><span class="num">10</span>, <span class="num">4</span>));`,
+  ],
+  sub:[
+    `<span class="cm">// ── SUBTRACTION ───────────────────────</span>`,
+    `<span class="cm">// subtract(a, b) → returns the difference a - b</span>`,``,
+    `<span class="kw">function</span> <span class="fn">subtract</span>(<span class="vr">a</span>, <span class="vr">b</span>) {`,
+    `  <span class="kw">return</span> <span class="vr">a</span> <span class="op">-</span> <span class="vr">b</span>;`,`}`,``,
+    `<span class="cm">// ── Test Cases ────────────────────────</span>`,
+    `console.<span class="fn">log</span>(<span class="str">"10 - 5 ="</span>,   <span class="fn">subtract</span>(<span class="num">10</span>, <span class="num">5</span>));`,
+    `console.<span class="fn">log</span>(<span class="str">"100 - 45 ="</span>, <span class="fn">subtract</span>(<span class="num">100</span>, <span class="num">45</span>));`,
+    `console.<span class="fn">log</span>(<span class="str">"3 - 7 ="</span>,    <span class="fn">subtract</span>(<span class="num">3</span>, <span class="num">7</span>));`,
+    `console.<span class="fn">log</span>(<span class="str">"0 - 5 ="</span>,    <span class="fn">subtract</span>(<span class="num">0</span>, <span class="num">5</span>));`,
+  ],
+  mul:[
+    `<span class="cm">// ── MULTIPLICATION ────────────────────</span>`,
+    `<span class="cm">// multiply(a, b) → returns the product a * b</span>`,``,
+    `<span class="kw">function</span> <span class="fn">multiply</span>(<span class="vr">a</span>, <span class="vr">b</span>) {`,
+    `  <span class="kw">return</span> <span class="vr">a</span> <span class="op">*</span> <span class="vr">b</span>;`,`}`,``,
+    `<span class="cm">// ── Test Cases ────────────────────────</span>`,
+    `console.<span class="fn">log</span>(<span class="str">"10 × 5 ="</span>,  <span class="fn">multiply</span>(<span class="num">10</span>, <span class="num">5</span>));`,
+    `console.<span class="fn">log</span>(<span class="str">"7 × 8 ="</span>,   <span class="fn">multiply</span>(<span class="num">7</span>, <span class="num">8</span>));`,
+    `console.<span class="fn">log</span>(<span class="str">"2.5 × 4 ="</span>,<span class="fn">multiply</span>(<span class="num">2.5</span>, <span class="num">4</span>));`,
+    `console.<span class="fn">log</span>(<span class="str">"-3 × 6 ="</span>, <span class="fn">multiply</span>(<span class="op">-</span><span class="num">3</span>, <span class="num">6</span>));`,
+  ],
+  div:[
+    `<span class="cm">// ── DIVISION ──────────────────────────</span>`,
+    `<span class="cm">// divide(a, b) → returns a ÷ b</span>`,
+    `<span class="cm">// guard: division by zero returns error</span>`,``,
+    `<span class="kw">function</span> <span class="fn">divide</span>(<span class="vr">a</span>, <span class="vr">b</span>) {`,
+    `  <span class="kw">if</span> (<span class="vr">b</span> <span class="op">===</span> <span class="num">0</span>) {`,
+    `    <span class="kw">return</span> <span class="str">"Error: Cannot divide by zero!"</span>;`,`  }`,
+    `  <span class="kw">return</span> <span class="vr">a</span> <span class="op">/</span> <span class="vr">b</span>;`,`}`,``,
+    `<span class="cm">// ── Test Cases ────────────────────────</span>`,
+    `console.<span class="fn">log</span>(<span class="str">"10 ÷ 2 ="</span>,  <span class="fn">divide</span>(<span class="num">10</span>, <span class="num">2</span>));`,
+    `console.<span class="fn">log</span>(<span class="str">"15 ÷ 4 ="</span>,  <span class="fn">divide</span>(<span class="num">15</span>, <span class="num">4</span>));`,
+    `console.<span class="fn">log</span>(<span class="str">"9 ÷ 0 ="</span>,   <span class="fn">divide</span>(<span class="num">9</span>, <span class="num">0</span>));`,
+    `console.<span class="fn">log</span>(<span class="str">"25 ÷ 5 ="</span>,  <span class="fn">divide</span>(<span class="num">25</span>, <span class="num">5</span>));`,
+  ],
+  mod:[
+    `<span class="cm">// ── MODULO ────────────────────────────</span>`,
+    `<span class="cm">// modulo(a, b) → returns remainder of a ÷ b</span>`,``,
+    `<span class="kw">function</span> <span class="fn">modulo</span>(<span class="vr">a</span>, <span class="vr">b</span>) {`,
+    `  <span class="kw">if</span> (<span class="vr">b</span> <span class="op">===</span> <span class="num">0</span>) {`,
+    `    <span class="kw">return</span> <span class="str">"Error: Cannot modulo by zero!"</span>;`,`  }`,
+    `  <span class="kw">return</span> <span class="vr">a</span> <span class="op">%</span> <span class="vr">b</span>;`,`}`,``,
+    `<span class="cm">// ── Test Cases ────────────────────────</span>`,
+    `console.<span class="fn">log</span>(<span class="str">"10 % 3 ="</span>,  <span class="fn">modulo</span>(<span class="num">10</span>, <span class="num">3</span>));`,
+    `console.<span class="fn">log</span>(<span class="str">"7 % 2 ="</span>,   <span class="fn">modulo</span>(<span class="num">7</span>, <span class="num">2</span>));`,
+    `console.<span class="fn">log</span>(<span class="str">"Is 4 even:"</span>,<span class="fn">modulo</span>(<span class="num">4</span>,<span class="num">2</span>) <span class="op">===</span> <span class="num">0</span>);`,
+  ],
+  pow:[
+    `<span class="cm">// ── POWER / EXPONENT ──────────────────</span>`,
+    `<span class="cm">// power(base, exp) → returns base ^ exp</span>`,``,
+    `<span class="kw">function</span> <span class="fn">power</span>(<span class="vr">base</span>, <span class="vr">exp</span>) {`,
+    `  <span class="kw">return</span> Math.<span class="fn">pow</span>(<span class="vr">base</span>, <span class="vr">exp</span>);`,`}`,``,
+    `<span class="cm">// ── Test Cases ────────────────────────</span>`,
+    `console.<span class="fn">log</span>(<span class="str">"2 ^ 8 ="</span>,  <span class="fn">power</span>(<span class="num">2</span>, <span class="num">8</span>));`,
+    `console.<span class="fn">log</span>(<span class="str">"5 ^ 3 ="</span>,  <span class="fn">power</span>(<span class="num">5</span>, <span class="num">3</span>));`,
+    `console.<span class="fn">log</span>(<span class="str">"3 ^ 0 ="</span>,  <span class="fn">power</span>(<span class="num">3</span>, <span class="num">0</span>));`,
+    `console.<span class="fn">log</span>(<span class="str">"10 ^ 2 ="</span>, <span class="fn">power</span>(<span class="num">10</span>, <span class="num">2</span>));`,
+  ],
+  sqrt:[
+    `<span class="cm">// ── SQUARE ROOT ───────────────────────</span>`,
+    `<span class="cm">// squareRoot(n) → returns √n</span>`,
+    `<span class="cm">// guard: negative input returns error</span>`,``,
+    `<span class="kw">function</span> <span class="fn">squareRoot</span>(<span class="vr">n</span>) {`,
+    `  <span class="kw">if</span> (<span class="vr">n</span> <span class="op">&lt;</span> <span class="num">0</span>) {`,
+    `    <span class="kw">return</span> <span class="str">"Error: Cannot sqrt a negative number!"</span>;`,`  }`,
+    `  <span class="kw">return</span> Math.<span class="fn">sqrt</span>(<span class="vr">n</span>);`,`}`,``,
+    `console.<span class="fn">log</span>(<span class="str">"√25 ="</span>,  <span class="fn">squareRoot</span>(<span class="num">25</span>));`,
+    `console.<span class="fn">log</span>(<span class="str">"√144 ="</span>, <span class="fn">squareRoot</span>(<span class="num">144</span>));`,
+    `console.<span class="fn">log</span>(<span class="str">"√-9 ="</span>,  <span class="fn">squareRoot</span>(<span class="op">-</span><span class="num">9</span>));`,
+  ],
+  abs:[
+    `<span class="cm">// ── ABSOLUTE VALUE ────────────────────</span>`,
+    `<span class="cm">// absolute(n) → returns |n| (always positive)</span>`,``,
+    `<span class="kw">function</span> <span class="fn">absolute</span>(<span class="vr">n</span>) {`,
+    `  <span class="kw">return</span> Math.<span class="fn">abs</span>(<span class="vr">n</span>);`,`}`,``,
+    `console.<span class="fn">log</span>(<span class="str">"|−42| ="</span>,  <span class="fn">absolute</span>(<span class="op">-</span><span class="num">42</span>));`,
+    `console.<span class="fn">log</span>(<span class="str">"|7| ="</span>,    <span class="fn">absolute</span>(<span class="num">7</span>));`,
+    `console.<span class="fn">log</span>(<span class="str">"|−3.5| ="</span>,<span class="fn">absolute</span>(<span class="op">-</span><span class="num">3.5</span>));`,
+    `console.<span class="fn">log</span>(<span class="str">"|0| ="</span>,    <span class="fn">absolute</span>(<span class="num">0</span>));`,
+  ],
+  perc:[
+    `<span class="cm">// ── PERCENTAGE ────────────────────────</span>`,
+    `<span class="cm">// percentage(num, total) → what % is num of total</span>`,``,
+    `<span class="kw">function</span> <span class="fn">percentage</span>(<span class="vr">num</span>, <span class="vr">total</span>) {`,
+    `  <span class="kw">if</span> (<span class="vr">total</span> <span class="op">===</span> <span class="num">0</span>) {`,
+    `    <span class="kw">return</span> <span class="str">"Error: Total cannot be zero!"</span>;`,`  }`,
+    `  <span class="kw">return</span> (<span class="vr">num</span> <span class="op">/</span> <span class="vr">total</span>) <span class="op">*</span> <span class="num">100</span>;`,`}`,``,
+    `console.<span class="fn">log</span>(<span class="str">"50 of 200 ="</span>,<span class="fn">percentage</span>(<span class="num">50</span>,<span class="num">200</span>)<span class="op">+</span><span class="str">"%"</span>);`,
+    `console.<span class="fn">log</span>(<span class="str">"1 of 4 ="</span>,   <span class="fn">percentage</span>(<span class="num">1</span>,<span class="num">4</span>)<span class="op">+</span><span class="str">"%"</span>);`,
+    `console.<span class="fn">log</span>(<span class="str">"5 of 0 ="</span>,   <span class="fn">percentage</span>(<span class="num">5</span>,<span class="num">0</span>));`,
+  ],
+  all:[
+    `<span class="cm">// ═══════════════════════════════════════</span>`,
+    `<span class="cm">// JS Calculator — All Operations</span>`,
+    `<span class="cm">// Assignment 5 · Mohd Ameen</span>`,
+    `<span class="cm">// ═══════════════════════════════════════</span>`,``,
+    `<span class="kw">function</span> <span class="fn">add</span>(<span class="vr">a</span>,<span class="vr">b</span>)         { <span class="kw">return</span> <span class="vr">a</span><span class="op">+</span><span class="vr">b</span>; }`,
+    `<span class="kw">function</span> <span class="fn">subtract</span>(<span class="vr">a</span>,<span class="vr">b</span>)    { <span class="kw">return</span> <span class="vr">a</span><span class="op">-</span><span class="vr">b</span>; }`,
+    `<span class="kw">function</span> <span class="fn">multiply</span>(<span class="vr">a</span>,<span class="vr">b</span>)    { <span class="kw">return</span> <span class="vr">a</span><span class="op">*</span><span class="vr">b</span>; }`,
+    `<span class="kw">function</span> <span class="fn">divide</span>(<span class="vr">a</span>,<span class="vr">b</span>)      { <span class="kw">return</span> <span class="vr">b</span><span class="op">===</span><span class="num">0</span><span class="op">?</span><span class="str">"Err:÷0"</span><span class="op">:</span><span class="vr">a</span><span class="op">/</span><span class="vr">b</span>; }`,
+    `<span class="kw">function</span> <span class="fn">modulo</span>(<span class="vr">a</span>,<span class="vr">b</span>)      { <span class="kw">return</span> <span class="vr">b</span><span class="op">===</span><span class="num">0</span><span class="op">?</span><span class="str">"Err:%0"</span><span class="op">:</span><span class="vr">a</span><span class="op">%</span><span class="vr">b</span>; }`,
+    `<span class="kw">function</span> <span class="fn">power</span>(<span class="vr">b</span>,<span class="vr">e</span>)        { <span class="kw">return</span> Math.<span class="fn">pow</span>(<span class="vr">b</span>,<span class="vr">e</span>); }`,
+    `<span class="kw">function</span> <span class="fn">squareRoot</span>(<span class="vr">n</span>)    { <span class="kw">return</span> <span class="vr">n</span><span class="op">&lt;</span><span class="num">0</span><span class="op">?</span><span class="str">"Err:√-"</span><span class="op">:</span>Math.<span class="fn">sqrt</span>(<span class="vr">n</span>); }`,
+    `<span class="kw">function</span> <span class="fn">absolute</span>(<span class="vr">n</span>)      { <span class="kw">return</span> Math.<span class="fn">abs</span>(<span class="vr">n</span>); }`,
+    `<span class="kw">function</span> <span class="fn">percentage</span>(<span class="vr">n</span>,<span class="vr">t</span>)  { <span class="kw">return</span> <span class="vr">t</span><span class="op">===</span><span class="num">0</span><span class="op">?</span><span class="str">"Err:/0"</span><span class="op">:</span>(<span class="vr">n</span><span class="op">/</span><span class="vr">t</span>)<span class="op">*</span><span class="num">100</span>; }`,``,
+    `console.<span class="fn">log</span>(<span class="str">"ADDITION"</span>);    console.<span class="fn">log</span>(<span class="str">"10+5="</span>,<span class="fn">add</span>(<span class="num">10</span>,<span class="num">5</span>));`,
+    `console.<span class="fn">log</span>(<span class="str">"SUBTRACTION"</span>); console.<span class="fn">log</span>(<span class="str">"10-5="</span>,<span class="fn">subtract</span>(<span class="num">10</span>,<span class="num">5</span>));`,
+    `console.<span class="fn">log</span>(<span class="str">"MULTIPLY"</span>);    console.<span class="fn">log</span>(<span class="str">"7×8="</span>,<span class="fn">multiply</span>(<span class="num">7</span>,<span class="num">8</span>));`,
+    `console.<span class="fn">log</span>(<span class="str">"DIVISION"</span>);    console.<span class="fn">log</span>(<span class="str">"10÷2="</span>,<span class="fn">divide</span>(<span class="num">10</span>,<span class="num">2</span>)); console.<span class="fn">log</span>(<span class="str">"9÷0="</span>,<span class="fn">divide</span>(<span class="num">9</span>,<span class="num">0</span>));`,
+    `console.<span class="fn">log</span>(<span class="str">"MODULO"</span>);     console.<span class="fn">log</span>(<span class="str">"10%3="</span>,<span class="fn">modulo</span>(<span class="num">10</span>,<span class="num">3</span>));`,
+    `console.<span class="fn">log</span>(<span class="str">"POWER"</span>);      console.<span class="fn">log</span>(<span class="str">"2^8="</span>,<span class="fn">power</span>(<span class="num">2</span>,<span class="num">8</span>));`,
+    `console.<span class="fn">log</span>(<span class="str">"SQRT"</span>);       console.<span class="fn">log</span>(<span class="str">"√144="</span>,<span class="fn">squareRoot</span>(<span class="num">144</span>)); console.<span class="fn">log</span>(<span class="str">"√-9="</span>,<span class="fn">squareRoot</span>(<span class="op">-</span><span class="num">9</span>));`,
+    `console.<span class="fn">log</span>(<span class="str">"ABSOLUTE"</span>);   console.<span class="fn">log</span>(<span class="str">"|−42|="</span>,<span class="fn">absolute</span>(<span class="op">-</span><span class="num">42</span>));`,
+    `console.<span class="fn">log</span>(<span class="str">"PERCENTAGE"</span>); console.<span class="fn">log</span>(<span class="str">"50 of 200="</span>,<span class="fn">percentage</span>(<span class="num">50</span>,<span class="num">200</span>)<span class="op">+</span><span class="str">"%"</span>);`,
+  ]
+};
+
+/* ── OUTPUTS ── */
+const O = {
+  add: [{t:'log',l:'10 + 5 =',v:'15'},{t:'log',l:'25 + 75 =',v:'100'},{t:'log',l:'3.5 + 1.5 =',v:'5'},{t:'log',l:'-10 + 4 =',v:'-6'}],
+  sub: [{t:'log',l:'10 - 5 =',v:'5'},{t:'log',l:'100 - 45 =',v:'55'},{t:'log',l:'3 - 7 =',v:'-4'},{t:'log',l:'0 - 5 =',v:'-5'}],
+  mul: [{t:'log',l:'10 × 5 =',v:'50'},{t:'log',l:'7 × 8 =',v:'56'},{t:'log',l:'2.5 × 4 =',v:'10'},{t:'log',l:'-3 × 6 =',v:'-18'}],
+  div: [{t:'log',l:'10 ÷ 2 =',v:'5'},{t:'log',l:'15 ÷ 4 =',v:'3.75'},{t:'error',l:'9 ÷ 0 =',v:'Error: Cannot divide by zero!'},{t:'log',l:'25 ÷ 5 =',v:'5'}],
+  mod: [{t:'log',l:'10 % 3 =',v:'1'},{t:'log',l:'7 % 2 =',v:'1'},{t:'log',l:'Is 4 even:',v:'true'}],
+  pow: [{t:'log',l:'2 ^ 8 =',v:'256'},{t:'log',l:'5 ^ 3 =',v:'125'},{t:'log',l:'3 ^ 0 =',v:'1'},{t:'log',l:'10 ^ 2 =',v:'100'}],
+  sqrt:[{t:'log',l:'√25 =',v:'5'},{t:'log',l:'√144 =',v:'12'},{t:'error',l:'√-9 =',v:'Error: Cannot sqrt a negative number!'}],
+  abs: [{t:'log',l:'|−42| =',v:'42'},{t:'log',l:'|7| =',v:'7'},{t:'log',l:'|−3.5| =',v:'3.5'},{t:'log',l:'|0| =',v:'0'}],
+  perc:[{t:'log',l:'50 of 200 =',v:'25%'},{t:'log',l:'1 of 4 =',v:'25%'},{t:'error',l:'5 of 0 =',v:'Error: Total cannot be zero!'}],
+  all:[
+    {t:'section',l:'ADDITION'},{t:'log',l:'10+5=',v:'15'},
+    {t:'section',l:'SUBTRACTION'},{t:'log',l:'10-5=',v:'5'},
+    {t:'section',l:'MULTIPLY'},{t:'log',l:'7×8=',v:'56'},
+    {t:'section',l:'DIVISION'},{t:'log',l:'10÷2=',v:'5'},{t:'error',l:'9÷0=',v:'Error: Err:÷0'},
+    {t:'section',l:'MODULO'},{t:'log',l:'10%3=',v:'1'},
+    {t:'section',l:'POWER'},{t:'log',l:'2^8=',v:'256'},
+    {t:'section',l:'SQRT'},{t:'log',l:'√144=',v:'12'},{t:'error',l:'√-9=',v:'Error: Err:√-'},
+    {t:'section',l:'ABSOLUTE'},{t:'log',l:'|−42|=',v:'42'},
+    {t:'section',l:'PERCENTAGE'},{t:'log',l:'50 of 200=',v:'25%'},
+  ]
+};
+
+let cur='add';
+function showTab(name,btn){
+  cur=name;
+  document.getElementById('codeDisplay').innerHTML=S[name].map(l=>`<span class="line">${l}</span>`).join('\n');
+  document.querySelectorAll('.fn-btn').forEach(b=>b.classList.remove('active'));
+  if(btn)btn.classList.add('active');
+  const isAll=name==='all';
+  document.getElementById('tab-f').className='tab'+(isAll?'':' active');
+  document.getElementById('tab-a').className='tab'+(isAll?' active':'');
+  document.getElementById('outputDisplay').innerHTML=`<div style="color:var(--muted);font-size:0.75rem;padding:0.4rem 0">// Press ▶ Run to execute...</div>`;
+}
+function runCode(){
+  const el=document.getElementById('outputDisplay');
+  el.innerHTML='';
+  O[cur].forEach((line,i)=>{
+    setTimeout(()=>{
+      if(line.t==='section'){
+        el.innerHTML+=`<span class="out-section">${line.l}</span>`;
+      } else {
+        const c=line.t==='error'?'var(--coral)':'var(--green)';
+        el.innerHTML+=`<div class="out-line"><span class="out-prompt">&gt;</span><span style="color:var(--text)">${line.l}</span><span style="color:${c};margin-left:auto;padding-left:1rem">${line.v}</span></div>`;
+      }
+      el.scrollTop=el.scrollHeight;
+    },i*110);
+  });
+}
+function clearOutput(){
+  document.getElementById('outputDisplay').innerHTML=`<div style="color:var(--muted);font-size:0.75rem;padding:0.4rem 0">// Console cleared.</div>`;
+}
+function liveCalc(){
+  const a=parseFloat(document.getElementById('numA').value);
+  const b=parseFloat(document.getElementById('numB').value);
+  const op=document.getElementById('calcOp').value;
+  const el=document.getElementById('calcResult');
+  let ans;
+  switch(op){
+    case '+':ans=add(a,b);break;case '-':ans=subtract(a,b);break;
+    case '*':ans=multiply(a,b);break;case '/':ans=divide(a,b);break;
+    case '%':ans=modulo(a,b);break;case '**':ans=power(a,b);break;
+    case 'sqrt':ans=squareRoot(a);break;case 'abs':ans=absolute(a);break;
+    default:ans='?';
+  }
+  el.textContent=ans;
+  el.style.color=String(ans).startsWith('Error')?'var(--coral)':'var(--green)';
+}
+showTab('add',document.querySelector('.fn-btn'));
+</script>
+</body>
+</html>
